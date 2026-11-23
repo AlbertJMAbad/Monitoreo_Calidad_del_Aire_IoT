@@ -1,4 +1,11 @@
 venv/
 __pycache__/
 *.pyc
-.vscode/
+calidad_aire.db
+calidad_aire.db-journal
+calidad_aire.db-wal
+calidad_aire.db-shm
+*.xlsx
+*.pdf
+.env
+calidad_aire.db*

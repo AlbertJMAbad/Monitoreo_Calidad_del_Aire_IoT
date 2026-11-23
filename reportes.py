@@ -74,6 +74,7 @@ def generar_excel_estilizado(datos_por_dispositivo):
     buf.seek(0)
     return buf
 
+
 def generar_pdf_estilizado(datos_por_dispositivo):
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=letter, rightMargin=36, leftMargin=36, topMargin=36, bottomMargin=36)
