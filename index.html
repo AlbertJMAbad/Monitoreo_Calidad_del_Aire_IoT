@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,17 +8,62 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
-    .card-kpi { background-color: #1e293b; border: 1px solid #334155; border-radius: 12px; }
-    .kpi-val { font-size: 1.55rem; font-weight: 700; }
-    .sensor-tag { font-size: 0.7rem; letter-spacing: 0.5px; text-transform: uppercase; }
-    .alerta-box { border-radius: 12px; transition: all 0.3s ease; }
-    .alerta-buena { background-color: #065f46; color: #34d399; border: 1px solid #059669; }
-    .alerta-moderada { background-color: #854d0e; color: #fde047; border: 1px solid #ca8a04; }
-    .alerta-peligro { background-color: #991b1b; color: #fca5a5; border: 1px solid #dc2626; }
-    .table-dark { background-color: #1e293b; --bs-table-bg: #1e293b; border-color: #334155; }
-    .fecha-col { white-space: nowrap !important; }
-    
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .card-kpi {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+    }
+
+    .kpi-val {
+      font-size: 1.55rem;
+      font-weight: 700;
+    }
+
+    .sensor-tag {
+      font-size: 0.7rem;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .alerta-box {
+      border-radius: 12px;
+      transition: all 0.3s ease;
+    }
+
+    .alerta-buena {
+      background-color: #065f46;
+      color: #34d399;
+      border: 1px solid #059669;
+    }
+
+    .alerta-moderada {
+      background-color: #854d0e;
+      color: #fde047;
+      border: 1px solid #ca8a04;
+    }
+
+    .alerta-peligro {
+      background-color: #991b1b;
+      color: #fca5a5;
+      border: 1px solid #dc2626;
+    }
+
+    .table-dark {
+      background-color: #1e293b;
+      --bs-table-bg: #1e293b;
+      border-color: #334155;
+    }
+
+    .fecha-col {
+      white-space: nowrap !important;
+    }
+
     .divisor-hora-fila {
       background: rgba(2, 132, 199, 0.15) !important;
       border-left: 4px solid #38bdf8 !important;
@@ -34,6 +80,7 @@
       gap: 6px;
       max-width: 100%;
     }
+
     .btn-tab {
       background-color: #1e293b;
       color: #94a3b8;
@@ -44,6 +91,7 @@
       white-space: nowrap;
       transition: all 0.2s ease;
     }
+
     .btn-tab.active {
       background-color: #0284c7;
       color: #ffffff;
@@ -52,16 +100,22 @@
     }
   </style>
 </head>
+
 <body class="p-3 p-md-4">
   <div class="container-fluid max-w-6xl">
     <!-- Barra superior -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary gap-2">
+    <div
+      class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary gap-2">
       <div>
         <h2 class="h4 mb-1">🍃 Monitor Ambiental - Sistema IoT</h2>
-        <span class="badge bg-success">● Servidor Raspberry Pi 4 (En línea)</span>
+        <div class="d-flex flex-wrap gap-2">
+          <span class="badge bg-secondary" id="badgeServidor">⚪ Verificando servidor...</span>
+          <span class="badge bg-secondary" id="badgeNodo">⚪ Esperando ESP32...</span>
+        </div>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-2">
-        <select id="filtroDispositivo" class="form-select form-select-sm bg-dark text-light border-secondary" style="width: auto;" onchange="actualizarDashboard()">
+        <select id="filtroDispositivo" class="form-select form-select-sm bg-dark text-light border-secondary"
+          style="width: auto;" onchange="actualizarDashboard()">
           <option value="">Todos los Nodos</option>
         </select>
         <a href="/api/exportar-excel" class="btn btn-success btn-sm font-monospace">📊 Excel</a>
@@ -70,7 +124,8 @@
     </div>
 
     <!-- Casilla de Alertas Multivariable -->
-    <div id="boxAlerta" class="p-3 mb-4 alerta-box alerta-buena d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div id="boxAlerta"
+      class="p-3 mb-4 alerta-box alerta-buena d-flex flex-wrap justify-content-between align-items-center gap-2">
       <div>
         <h5 class="mb-1" id="txtAlertaTitulo">Condiciones: Evaluando...</h5>
         <small id="txtAlertaDetalle">Analizando parámetros de confort térmico y partículas en suspensión.</small>
@@ -117,19 +172,40 @@
       </div>
     </div>
 
+    <!-- Franja de Resumen Estadístico (Últimas 50 lecturas) -->
+    <div class="card card-kpi px-3 py-2 mb-4">
+      <div class="row text-center g-2 small">
+        <div class="col-md-4 border-end border-secondary">
+          <span class="text-secondary">🌡️ Temp (Mín / Prom / Máx): </span>
+          <strong class="text-warning font-monospace" id="statTemp">-- / -- / -- °C</strong>
+        </div>
+        <div class="col-md-4 border-end border-secondary">
+          <span class="text-secondary">💧 Humedad (Mín / Prom / Máx): </span>
+          <strong class="text-info font-monospace" id="statHum">-- / -- / -- %</strong>
+        </div>
+        <div class="col-md-4">
+          <span class="text-secondary">🌫️ PM 2.5 (Mín / Prom / Máx): </span>
+          <strong class="text-success font-monospace" id="statPM25">-- / -- / -- µg/m³</strong>
+        </div>
+      </div>
+    </div>
+
     <!-- Contenedor de Gráficas -->
     <div class="card card-kpi p-3 mb-4">
       <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div class="d-flex align-items-center gap-2">
           <h6 class="mb-0 text-info">📈 Tendencia en Tiempo Real</h6>
-          <span class="badge bg-dark border border-secondary text-info font-monospace" id="badgeBloqueHorario">🕒 Bloque: --:-- hrs</span>
+          <span class="badge bg-dark border border-secondary text-info font-monospace" id="badgeBloqueHorario">🕒
+            Bloque: --:-- hrs</span>
         </div>
         <div class="tabs-graficas-container">
-          <button type="button" class="btn btn-tab active" onclick="cambiarVistaGrafica('general', this)">🌐 General</button>
+          <button type="button" class="btn btn-tab active" onclick="cambiarVistaGrafica('general', this)">🌐
+            General</button>
           <button type="button" class="btn btn-tab" onclick="cambiarVistaGrafica('temp', this)">🌡️ Temp</button>
           <button type="button" class="btn btn-tab" onclick="cambiarVistaGrafica('hum', this)">💧 Hum</button>
           <button type="button" class="btn btn-tab" onclick="cambiarVistaGrafica('presion', this)">⏱️ Presión</button>
-          <button type="button" class="btn btn-tab" onclick="cambiarVistaGrafica('particulas', this)">🌫️ Partículas</button>
+          <button type="button" class="btn btn-tab" onclick="cambiarVistaGrafica('particulas', this)">🌫️
+            Partículas</button>
         </div>
       </div>
       <div style="position: relative; height: 320px;">
@@ -164,6 +240,7 @@
     let chartInstancia = null;
     let datosCacheados = [];
     let vistaActual = 'general';
+    let umbralesPorDev = {};
     let seleccionUsuarioGeneral = { 0: true, 1: true, 2: true, 3: true, 4: true };
 
     function inicializarGrafica() {
@@ -189,45 +266,43 @@
           },
           interaction: { mode: 'index', intersect: false },
           scales: {
-            x: { 
-              ticks: { 
-                color: function(context) {
+            x: {
+              ticks: {
+                color: function (context) {
                   const label = context.chart.data.labels[context.index];
-                  // Si es el inicio de una hora nueva, la etiqueta se pinta de azul cielo brillante
                   return Array.isArray(label) ? '#38bdf8' : '#94a3b8';
                 },
-                font: function(context) {
+                font: function (context) {
                   const label = context.chart.data.labels[context.index];
                   return Array.isArray(label) ? { weight: 'bold', size: 11 } : { size: 10 };
                 },
                 autoSkip: true,
                 maxTicksLimit: 12
-              }, 
-              grid: { 
-                color: function(context) {
+              },
+              grid: {
+                color: function (context) {
                   const label = context.chart.data.labels[context.index];
-                  // Línea vertical brillante que resalta en la cuadrícula al iniciar una hora
                   return Array.isArray(label) ? '#38bdf8' : '#334155';
                 },
-                lineWidth: function(context) {
+                lineWidth: function (context) {
                   const label = context.chart.data.labels[context.index];
                   return Array.isArray(label) ? 2 : 1;
                 }
-              } 
+              }
             },
-            yClima: { 
-              type: 'linear', 
-              position: 'left', 
+            yClima: {
+              type: 'linear',
+              position: 'left',
               title: { display: true, text: 'Clima (°C / %)', color: '#f59e0b' },
-              ticks: { color: '#94a3b8' }, 
-              grid: { color: '#334155' } 
+              ticks: { color: '#94a3b8' },
+              grid: { color: '#334155' }
             },
-            yParticulas: { 
-              type: 'linear', 
-              position: 'right', 
+            yParticulas: {
+              type: 'linear',
+              position: 'right',
               title: { display: true, text: 'Partículas (µg/m³)', color: '#34d399' },
-              ticks: { color: '#34d399' }, 
-              grid: { drawOnChartArea: false } 
+              ticks: { color: '#34d399' },
+              grid: { drawOnChartArea: false }
             },
             yPresion: {
               type: 'linear',
@@ -238,11 +313,11 @@
               grid: { drawOnChartArea: false }
             }
           },
-          plugins: { 
-            legend: { 
+          plugins: {
+            legend: {
               display: true,
               labels: { color: '#cbd5e1', boxWidth: 12 },
-              onClick: function(e, legendItem, legend) {
+              onClick: function (e, legendItem, legend) {
                 if (vistaActual === 'general') {
                   const ci = legend.chart;
                   const idx = legendItem.datasetIndex;
@@ -252,7 +327,7 @@
                   ci.update();
                 }
               }
-            } 
+            }
           }
         }
       });
@@ -311,7 +386,6 @@
       let ultimaHora = null;
       let bloqueActual = '--:--';
 
-      // Procesa las etiquetas del eje X: solo minutos y segundos (MM:SS)
       chartInstancia.data.labels = cronologico.map((d) => {
         if (!d.fecha_hora) return '--:--';
         const partes = d.fecha_hora.split(' ');
@@ -319,10 +393,9 @@
         if (!horaComp) return '--:--';
 
         const [hh, mm, ss] = horaComp.split(':');
-        const minSeg = `${mm}:${ss}`; // Solo minutos y segundos limpios
+        const minSeg = `${mm}:${ss}`;
         bloqueActual = `${hh}:00 hrs`;
 
-        // Si cambia la hora, devolvemos un array para que Chart.js resalte la hora
         if (ultimaHora !== null && hh !== ultimaHora) {
           ultimaHora = hh;
           return [minSeg, `🕒 ${hh}:00 hrs`];
@@ -332,10 +405,8 @@
         return minSeg;
       });
 
-      // Actualiza la insignia del bloque horario activo
       document.getElementById('badgeBloqueHorario').innerText = `🕒 Bloque: ${bloqueActual}`;
 
-      // Inyección suave de los datos
       chartInstancia.data.datasets[0].data = cronologico.map(d => d.temperatura);
       chartInstancia.data.datasets[1].data = cronologico.map(d => d.humedad);
       chartInstancia.data.datasets[2].data = cronologico.map(d => d.presion);
@@ -354,10 +425,54 @@
         const val = sel.value;
         sel.innerHTML = '<option value="">Todos los Nodos</option>';
         lista.forEach(d => {
+          umbralesPorDev[d.id] = {
+            temp_max: d.temp_max ?? 38.0,
+            hum_min: d.hum_min ?? 30.0,
+            hum_max: d.hum_max ?? 75.0,
+            pm25_max: d.pm25_max ?? 35.0
+          };
           sel.innerHTML += `<option value="${d.id}">${d.id} (${d.nombre || 'Prototipo'})</option>`;
         });
         sel.value = val;
       } catch (e) { console.error(e); }
+    }
+
+    function actualizarIndicadoresEnVivo(servidorOk, fechaUltimaStr) {
+      const bSrv = document.getElementById('badgeServidor');
+      const bNod = document.getElementById('badgeNodo');
+
+      if (!servidorOk) {
+        bSrv.className = 'badge bg-danger';
+        bSrv.innerText = '🔴 Servidor: Sin conexión';
+        bNod.className = 'badge bg-secondary';
+        bNod.innerText = '⚪ ESP32: Desconocido';
+        return;
+      }
+
+      bSrv.className = 'badge bg-success';
+      bSrv.innerText = '🟢 Servidor Raspberry Pi: En línea';
+
+      if (!fechaUltimaStr) {
+        bNod.className = 'badge bg-secondary';
+        bNod.innerText = '⚪ ESP32: Sin registros';
+        return;
+      }
+
+      const fechaUltima = new Date(fechaUltimaStr.replace(' ', 'T'));
+      const diffSeg = Math.max(0, Math.floor((Date.now() - fechaUltima.getTime()) / 1000));
+
+      if (diffSeg <= 120) {
+        bNod.className = 'badge bg-success';
+        bNod.innerText = `🟢 ESP32: Activa (hace ${diffSeg}s)`;
+      } else if (diffSeg < 3600) {
+        const mins = Math.floor(diffSeg / 60);
+        bNod.className = 'badge bg-warning text-dark';
+        bNod.innerText = `🟡 ESP32: Inactiva (hace ${mins} min)`;
+      } else {
+        const hrs = Math.floor(diffSeg / 3600);
+        bNod.className = 'badge bg-danger';
+        bNod.innerText = `🔴 ESP32: Desconectada (hace ${hrs}h)`;
+      }
     }
 
     async function actualizarDashboard() {
@@ -365,18 +480,39 @@
         const devId = document.getElementById('filtroDispositivo').value;
         const url = devId ? `/api/mediciones?dispositivo_id=${devId}&limite=50` : '/api/mediciones?limite=50';
         const respuesta = await fetch(url);
+        if (!respuesta.ok) throw new Error('Error HTTP');
         datosCacheados = await respuesta.json();
-        if (!datosCacheados.length) return;
 
-        // 1. Tarjetas KPI
+        if (!datosCacheados.length) {
+          actualizarIndicadoresEnVivo(true, null);
+          return;
+        }
+
         const actual = datosCacheados[0];
+        actualizarIndicadoresEnVivo(true, actual.fecha_hora);
+
         document.getElementById('valTemp').innerText = actual.temperatura !== null ? `${actual.temperatura} °C` : '--';
         document.getElementById('valHum').innerText = actual.humedad !== null ? `${actual.humedad} %` : '--';
         document.getElementById('valPresion').innerText = actual.presion !== null ? `${actual.presion} hPa` : '--';
         document.getElementById('valPM25').innerText = actual.pm25 !== null ? `${actual.pm25} µg/m³` : '--';
         document.getElementById('valPM10').innerText = actual.pm10 !== null ? `${actual.pm10} µg/m³` : '--';
 
-        // 2. Alerta Multivariable
+        // 1. Calcular estadísticas (Mín / Prom / Máx)
+        const calcStats = (campo, sufijo) => {
+          const vals = datosCacheados.map(d => d[campo]).filter(v => v !== null && v !== undefined);
+          if (!vals.length) return `-- / -- / -- ${sufijo}`;
+          const min = Math.min(...vals).toFixed(1);
+          const max = Math.max(...vals).toFixed(1);
+          const prom = (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+          return `${min} / ${prom} / ${max} ${sufijo}`;
+        };
+        document.getElementById('statTemp').innerText = calcStats('temperatura', '°C');
+        document.getElementById('statHum').innerText = calcStats('humedad', '%');
+        document.getElementById('statPM25').innerText = calcStats('pm25', 'µg/m³');
+
+        // 2. Umbrales dinámicos desde /admin
+        const cfg = umbralesPorDev[actual.dispositivo_id] || { temp_max: 38, hum_min: 30, hum_max: 75, pm25_max: 35 };
+
         const box = document.getElementById('boxAlerta');
         const tit = document.getElementById('txtAlertaTitulo');
         const det = document.getElementById('txtAlertaDetalle');
@@ -389,20 +525,18 @@
 
         box.className = 'p-3 mb-4 alerta-box d-flex flex-wrap justify-content-between align-items-center gap-2 ';
 
-        if (t >= 38 || p25 > 35 || p10 > 75) {
+        if (t >= cfg.temp_max || p25 > cfg.pm25_max || p10 > 75) {
           box.classList.add('alerta-peligro');
           tit.innerText = '🚨 ALERTA CRÍTICA: Condiciones Peligrosas';
-          badge.innerText = t >= 38 ? `Calor Extremo: ${t}°C` : `Polución Severa: ${p25} µg/m³`;
-          det.innerText = t >= 38 
-            ? `Peligro térmico detectado (${t} °C). Se recomienda activar ventilación mecánica inmediata.` 
-            : `Concentración dañina de partículas suspendidas. Riesgo para la salud respiratoria.`;
-        } else if (t >= 30 || h < 30 || h > 75 || p25 > 12 || p10 > 50) {
+          badge.innerText = t >= cfg.temp_max ? `Calor Extremo: ${t}°C` : `Polución Severa: ${p25} µg/m³`;
+          det.innerText = t >= cfg.temp_max
+            ? `Superó el límite configurado (${cfg.temp_max} °C). Se recomienda ventilación inmediata.`
+            : `Superó el límite de partículas (${cfg.pm25_max} µg/m³). Riesgo respiratorio.`;
+        } else if (t >= (cfg.temp_max - 8) || h < cfg.hum_min || h > cfg.hum_max || p25 > 12 || p10 > 50) {
           box.classList.add('alerta-moderada');
           tit.innerText = '⚠️ PRECAUCIÓN: Variables Fuera de Confort';
-          badge.innerText = t >= 30 ? `Calor: ${t}°C` : (h < 30 ? `Aire Seco: ${h}%` : `PM2.5: ${p25}`);
-          det.innerText = t >= 30 
-            ? `Temperatura elevada (${t} °C). Ventilar área de trabajo.`
-            : (h < 30 ? `Humedad muy baja (${h}%). Ambiente seco propenso a irritación.` : `Nivel de partículas moderado.`);
+          badge.innerText = t >= (cfg.temp_max - 8) ? `Calor: ${t}°C` : (h < cfg.hum_min || h > cfg.hum_max ? `Humedad: ${h}%` : `PM2.5: ${p25}`);
+          det.innerText = `Parámetros acercándose a los límites establecidos (${cfg.hum_min}%–${cfg.hum_max}% hum).`;
         } else {
           box.classList.add('alerta-buena');
           tit.innerText = '✅ CONDICIONES ÓPTIMAS: Ambiente Seguro';
@@ -410,10 +544,8 @@
           det.innerText = `Temperatura (${t} °C), humedad (${h}%) y pureza del aire dentro de rangos normales.`;
         }
 
-        // 3. Actualizar gráfica
         actualizarGraficaSuave();
 
-        // 4. Tabla con divisores de hora
         const tabla = document.getElementById('tablaCuerpo');
         tabla.innerHTML = '';
         let ultimaHoraRegistrada = null;
@@ -461,13 +593,19 @@
             </tr>
           `;
         });
-      } catch (err) { console.error(err); }
+      } catch (err) {
+        console.error(err);
+        actualizarIndicadoresEnVivo(false, null);
+      }
     }
 
-    inicializarGrafica();
-    cargarDispositivos();
-    actualizarDashboard();
+    (async () => {
+      inicializarGrafica();
+      await cargarDispositivos();
+      await actualizarDashboard();
+    })();
     setInterval(actualizarDashboard, 30000);
   </script>
 </body>
+
 </html>

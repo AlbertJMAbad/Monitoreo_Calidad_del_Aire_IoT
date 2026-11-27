@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administrador | Monitor IoT</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .card-panel {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+        }
+
+        .form-control,
+        .form-select {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            color: #f8fafc;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            background-color: #0f172a;
+            border-color: #38bdf8;
+            color: #f8fafc;
+            box-shadow: none;
+        }
+
+        .table-dark {
+            background-color: #1e293b;
+            --bs-table-bg: #1e293b;
+            border-color: #334155;
+        }
+
+        .fecha-col {
+            white-space: nowrap !important;
+        }
+
+        .divisor-hora-fila {
+            background: rgba(2, 132, 199, 0.15) !important;
+            border-left: 4px solid #38bdf8 !important;
+            font-weight: 600;
+            color: #38bdf8 !important;
+            font-size: 0.8rem;
+        }
+
+        .nav-pills .nav-link {
+            color: #94a3b8;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }
+
+        .nav-pills .nav-link.active {
+            background-color: #0284c7;
+            color: #ffffff;
+            border-color: #38bdf8;
+        }
+    </style>
+</head>
+
+<body class="p-3 p-md-4">
+    <div class="container-fluid" style="max-width: 1280px;">
+
+        <!-- Barra Superior Privada -->
+        <div
+            class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary gap-2">
+            <div>
+                <h2 class="h4 mb-1">⚙️ Panel de Administración IoT</h2>
+                <span class="badge bg-info text-dark" id="badgeUsuario">👤 Sesión: Cargando...</span>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="/" target="_blank" class="btn btn-outline-light btn-sm">🌐 Ver Página Pública</a>
+                <button onclick="cerrarSesion()" class="btn btn-outline-danger btn-sm">Cerrar Sesión</button>
+            </div>
+        </div>
+
+        <!-- Navegación por Pestañas -->
+        <ul class="nav nav-pills mb-4" id="adminTabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-datos" type="button">📊 Datos
+                    y Bitácora</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-modulos" type="button">🔌 Módulos
+                    ESP32 y Config</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-reportes" type="button">📥 Exportar
+                    Reportes</button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- ==================== PESTAÑA 1: DATOS Y BITÁCORA ==================== -->
+            <div class="tab-pane fade show active" id="tab-datos">
+                <div class="row g-4">
+                    <div class="col-lg-8">
+                        <div class="card card-panel p-3 h-100">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                                <h6 class="mb-0 text-info">📋 Mediciones en Base de Datos <span
+                                        class="badge bg-secondary ms-1" id="badgeTotalMed">0</span></h6>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <select id="filtroDevTabla" class="form-select form-select-sm" style="width:auto;"
+                                        onchange="cargarMedicionesAdmin()">
+                                        <option value="">Todos los Nodos</option>
+                                    </select>
+                                    <select id="filtroRangoTabla" class="form-select form-select-sm" style="width:auto;"
+                                        onchange="toggleFechasTabla()">
+                                        <option value="50">Últimas 50</option>
+                                        <option value="1h">Última hora</option>
+                                        <option value="24h">Últimas 24 horas</option>
+                                        <option value="7d">Últimos 7 días</option>
+                                        <option value="custom">Personalizado</option>
+                                    </select>
+                                    <button class="btn btn-outline-info btn-sm"
+                                        onclick="cargarMedicionesAdmin()">🔄</button>
+                                </div>
+                            </div>
+
+                            <div id="boxCustomTabla" class="row g-2 mb-3 d-none">
+                                <div class="col-md-5">
+                                    <input type="datetime-local" id="inicioTabla" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-md-5">
+                                    <input type="datetime-local" id="finTabla" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-info btn-sm w-100"
+                                        onclick="cargarMedicionesAdmin()">Filtrar</button>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                                <table class="table table-dark table-hover table-sm mb-0">
+                                    <thead class="sticky-top bg-dark">
+                                        <tr class="text-secondary">
+                                            <th>ID</th>
+                                            <th>Fecha</th>
+                                            <th>Tiempo</th>
+                                            <th>Nodo</th>
+                                            <th>Temp</th>
+                                            <th>Hum</th>
+                                            <th>Presión</th>
+                                            <th>PM2.5</th>
+                                            <th>PM10</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaAdminCuerpo"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="card card-panel p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="mb-0 text-warning">🛡️ Bitácora de Actividad</h6>
+                                <button class="btn btn-outline-secondary btn-sm py-0"
+                                    onclick="cargarBitacora()">🔄</button>
+                            </div>
+                            <div id="listaBitacora" style="max-height: 480px; overflow-y: auto;"
+                                class="d-flex flex-column gap-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== PESTAÑA 2: MÓDULOS ESP32 Y CONFIG ==================== -->
+            <div class="tab-pane fade" id="tab-modulos">
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="card card-panel p-3">
+                            <h6 class="mb-3 text-info">📡 Módulos ESP32 Registrados</h6>
+                            <div id="listaModulos" class="d-flex flex-column gap-3"></div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5 d-flex flex-column gap-4">
+                        <div class="card card-panel p-3">
+                            <h6 class="mb-3 text-success">➕ Agregar o Editar Módulo ESP32</h6>
+                            <form onsubmit="guardarModulo(event)">
+                                <div class="mb-2">
+                                    <label class="form-label small text-secondary">ID del Módulo (ej. esp32_02)</label>
+                                    <input type="text" id="modId" class="form-control form-control-sm" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small text-secondary">Nombre</label>
+                                    <input type="text" id="modNombre" class="form-control form-control-sm"
+                                        placeholder="ej. ESP32 Exterior" required>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small text-secondary">Ubicación</label>
+                                    <input type="text" id="modUbicacion" class="form-control form-control-sm"
+                                        placeholder="ej. Patio Central">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small text-secondary">Descripción técnica (sensores
+                                        instalados)</label>
+                                    <textarea id="modDesc" class="form-control form-control-sm" rows="2"
+                                        placeholder="ej. AHT20 + PMS5003"></textarea>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-success btn-sm w-100">Guardar Módulo</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                                        onclick="this.form.reset()">Limpiar</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="card card-panel p-3">
+                            <h6 class="mb-3 text-warning">🎛️ Enviar Parámetros a la ESP32</h6>
+                            <form onsubmit="guardarConfigESP(event)">
+                                <div class="mb-2">
+                                    <label class="form-label small text-secondary">Seleccionar Módulo</label>
+                                    <select id="cfgDevId" class="form-select form-select-sm"
+                                        onchange="cargarValoresConfigEnForm()" required></select>
+                                </div>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label small text-secondary">Intervalo envío (seg)</label>
+                                        <input type="number" id="cfgIntervalo" class="form-control form-control-sm"
+                                            min="5" value="30" required>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small text-secondary">Temp Máx (°C)</label>
+                                        <input type="number" step="0.1" id="cfgTempMax"
+                                            class="form-control form-control-sm" value="38.0" required>
+                                    </div>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-4">
+                                        <label class="form-label small text-secondary">Hum Mín (%)</label>
+                                        <input type="number" step="0.1" id="cfgHumMin"
+                                            class="form-control form-control-sm" value="30.0" required>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label small text-secondary">Hum Máx (%)</label>
+                                        <input type="number" step="0.1" id="cfgHumMax"
+                                            class="form-control form-control-sm" value="75.0" required>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label small text-secondary">PM2.5 Máx</label>
+                                        <input type="number" step="0.1" id="cfgPm25Max"
+                                            class="form-control form-control-sm" value="35.0" required>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-warning btn-sm w-100 fw-semibold">Enviar
+                                    Configuración a ESP32</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== PESTAÑA 3: EXPORTAR REPORTES ==================== -->
+            <div class="tab-pane fade" id="tab-reportes">
+                <div class="card card-panel p-4" style="max-width: 680px;">
+                    <h6 class="mb-3 text-info">📥 Generación de Reportes por Rango de Tiempo</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Módulo ESP32</label>
+                            <select id="repDevId" class="form-select form-select-sm"
+                                onchange="actualizarConteoReporte()">
+                                <option value="">Todos los Nodos</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Plazo de Tiempo</label>
+                            <select id="repRango" class="form-select form-select-sm" onchange="toggleFechasReporte()">
+                                <option value="1h">Última hora</option>
+                                <option value="24h" selected>Últimas 24 horas</option>
+                                <option value="7d">Últimos 7 días</option>
+                                <option value="50">Últimas 50 mediciones</option>
+                                <option value="custom">Rango personalizado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="boxCustomReporte" class="row g-2 mb-3 d-none">
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Fecha y Hora Inicio</label>
+                            <input type="datetime-local" id="repInicio" class="form-control form-control-sm"
+                                onchange="actualizarConteoReporte()">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Fecha y Hora Fin</label>
+                            <input type="datetime-local" id="repFin" class="form-control form-control-sm"
+                                onchange="actualizarConteoReporte()">
+                        </div>
+                    </div>
+
+                    <div class="alert alert-dark border-secondary py-2 small mb-4" id="avisoConteo">
+                        Calculando registros disponibles...
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <button onclick="descargarReporte('excel')" class="btn btn-success">📊 Descargar Excel
+                            (.xlsx)</button>
+                        <button onclick="descargarReporte('pdf')" class="btn btn-outline-danger">📄 Descargar
+                            PDF</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de notificaciones -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1055;">
+        <div id="toastAdmin" class="toast text-bg-info border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body fw-semibold" id="toastTexto">Acción completada.</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let modulosCache = [];
+
+        function mostrarToast(msg) {
+            document.getElementById('toastTexto').innerText = msg;
+            new bootstrap.Toast(document.getElementById('toastAdmin')).show();
+        }
+
+        async function cargarPerfil() {
+            const res = await fetch('/api/admin/perfil');
+            if (res.status === 401) { window.location.href = '/login'; return; }
+            const u = await res.json();
+            document.getElementById('badgeUsuario').innerText = `👤 Sesión: ${u.nombre} (@${u.username})`;
+        }
+
+        async function cerrarSesion() {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.href = '/login';
+        }
+
+        function toggleFechasTabla() {
+            const r = document.getElementById('filtroRangoTabla').value;
+            document.getElementById('boxCustomTabla').classList.toggle('d-none', r !== 'custom');
+            if (r !== 'custom') cargarMedicionesAdmin();
+        }
+
+        async function cargarMedicionesAdmin() {
+            const dev = document.getElementById('filtroDevTabla').value;
+            const rango = document.getElementById('filtroRangoTabla').value;
+            const ini = document.getElementById('inicioTabla').value;
+            const fin = document.getElementById('finTabla').value;
+
+            if (rango === 'custom' && (!ini || !fin)) {
+                mostrarToast('⚠️ Selecciona la fecha de Inicio y Fin para filtrar.');
+                return;
+            }
+
+            const params = new URLSearchParams({ rango });
+            if (dev) params.append('dispositivo_id', dev);
+            if (rango === 'custom') {
+                params.append('inicio', ini);
+                params.append('fin', fin);
+            }
+
+            const res = await fetch(`/api/admin/mediciones?${params.toString()}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            document.getElementById('badgeTotalMed').innerText = data.total;
+
+            const tbody = document.getElementById('tablaAdminCuerpo');
+            tbody.innerHTML = '';
+            let ultimaHora = null;
+
+            data.mediciones.forEach(d => {
+                let fechaCorta = '--', horaMinSeg = '--', bloqueHora = '';
+                if (d.fecha_hora) {
+                    const [fPart, hPart] = d.fecha_hora.split(' ');
+                    if (fPart) {
+                        const [y, m, dia] = fPart.split('-');
+                        fechaCorta = `${dia}/${m}/${y.slice(2)}`;
+                    }
+                    if (hPart) {
+                        const [hh, mm, ss] = hPart.split(':');
+                        bloqueHora = `${hh}:00 hrs`;
+                        horaMinSeg = `+${mm}:${ss}`;
+                    }
+                }
+                if (bloqueHora && bloqueHora !== ultimaHora) {
+                    tbody.innerHTML += `<tr><td colspan="9" class="divisor-hora-fila py-1 px-2">🕒 Bloque: ${bloqueHora} (${fechaCorta})</td></tr>`;
+                    ultimaHora = bloqueHora;
+                }
+                tbody.innerHTML += `
+          <tr>
+            <td class="text-secondary font-monospace">#${d.id}</td>
+            <td class="fecha-col">${fechaCorta}</td>
+            <td class="fecha-col text-info font-monospace">${horaMinSeg}</td>
+            <td><span class="badge bg-secondary">${d.dispositivo_id}</span></td>
+            <td class="text-warning">${d.temperatura ?? '--'} °C</td>
+            <td class="text-info">${d.humedad ?? '--'} %</td>
+            <td style="color:#60a5fa;">${d.presion ?? '--'}</td>
+            <td class="text-success">${d.pm25 ?? '--'}</td>
+            <td style="color:#c084fc;">${d.pm10 ?? '--'}</td>
+          </tr>`;
+            });
+        }
+
+        async function cargarBitacora() {
+            const res = await fetch('/api/admin/bitacora');
+            if (!res.ok) return;
+            const logs = await res.json();
+            const cont = document.getElementById('listaBitacora');
+            cont.innerHTML = logs.length ? '' : '<small class="text-secondary">Sin actividad registrada aún.</small>';
+            logs.forEach(l => {
+                cont.innerHTML += `
+          <div class="p-2 rounded border border-secondary bg-dark">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="badge bg-info text-dark">${l.usuario}</span>
+              <small class="text-secondary" style="font-size:0.7rem;">${l.fecha_hora}</small>
+            </div>
+            <div class="small text-light">${l.detalle}</div>
+          </div>`;
+            });
+        }
+
+        async function cargarModulos() {
+            const res = await fetch('/api/admin/dispositivos');
+            if (!res.ok) return;
+            modulosCache = await res.json();
+
+            const cont = document.getElementById('listaModulos');
+            const selTabla = document.getElementById('filtroDevTabla');
+            const selRep = document.getElementById('repDevId');
+            const selCfg = document.getElementById('cfgDevId');
+
+            const prevTabla = selTabla.value;
+            const prevRep = selRep.value;
+
+            cont.innerHTML = '';
+            selTabla.innerHTML = '<option value="">Todos los Nodos</option>';
+            selRep.innerHTML = '<option value="">Todos los Nodos</option>';
+            selCfg.innerHTML = '';
+
+            modulosCache.forEach(m => {
+                selTabla.innerHTML += `<option value="${m.id}">${m.id}</option>`;
+                selRep.innerHTML += `<option value="${m.id}">${m.id}</option>`;
+                selCfg.innerHTML += `<option value="${m.id}">${m.id} — ${m.nombre}</option>`;
+
+                const badgeSync = m.pendiente_sync === 1
+                    ? '<span class="badge bg-warning text-dark">⏳ Cambio pendiente</span>'
+                    : '<span class="badge bg-success">✅ Sincronizado</span>';
+
+                let badgeEstado = '<span class="badge bg-secondary">⚪ Sin registros</span>';
+                if (m.ultima_medicion) {
+                    const diffSeg = Math.max(0, Math.floor((Date.now() - new Date(m.ultima_medicion.replace(' ', 'T')).getTime()) / 1000));
+                    if (diffSeg <= 120) badgeEstado = `<span class="badge bg-success">🟢 Activa (${diffSeg}s)</span>`;
+                    else if (diffSeg < 3600) badgeEstado = `<span class="badge bg-warning text-dark">🟡 Inactiva (${Math.floor(diffSeg / 60)}m)</span>`;
+                    else badgeEstado = `<span class="badge bg-danger">🔴 Sin señal (${Math.floor(diffSeg / 3600)}h)</span>`;
+                }
+
+                cont.innerHTML += `
+          <div class="p-3 rounded border border-secondary bg-dark">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
+              <div>
+                <strong class="text-info">${m.id}</strong> — <span>${m.nombre}</span>
+                <div class="small text-secondary">📍 ${m.ubicacion || 'Sin ubicación'}</div>
+              </div>
+              <div class="d-flex flex-wrap gap-1">${badgeEstado} ${badgeSync}</div>
+            </div>
+            <p class="small text-light mb-2">${m.descripcion || 'Sin descripción registrada.'}</p>
+            <div class="d-flex flex-wrap justify-content-between align-items-center small text-secondary border-top border-secondary pt-2">
+              <span>Intervalo: <b>${m.intervalo_s ?? 30}s</b> | TempMax: <b>${m.temp_max ?? 38}°C</b> | Última: <b>${m.ultima_medicion || 'Nunca'}</b></span>
+              <button class="btn btn-outline-info btn-sm py-0 mt-1" onclick="rellenarFormEditar('${m.id}')">✏️ Editar</button>
+            </div>
+          </div>`;
+            });
+
+            selTabla.value = prevTabla;
+            selRep.value = prevRep;
+            cargarValoresConfigEnForm();
+        }
+
+        function rellenarFormEditar(id) {
+            const m = modulosCache.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('modId').value = m.id;
+            document.getElementById('modNombre').value = m.nombre || '';
+            document.getElementById('modUbicacion').value = m.ubicacion || '';
+            document.getElementById('modDesc').value = m.descripcion || '';
+        }
+
+        function cargarValoresConfigEnForm() {
+            const id = document.getElementById('cfgDevId').value;
+            const m = modulosCache.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('cfgIntervalo').value = m.intervalo_s ?? 30;
+            document.getElementById('cfgTempMax').value = m.temp_max ?? 38.0;
+            document.getElementById('cfgHumMin').value = m.hum_min ?? 30.0;
+            document.getElementById('cfgHumMax').value = m.hum_max ?? 75.0;
+            document.getElementById('cfgPm25Max').value = m.pm25_max ?? 35.0;
+        }
+
+        async function guardarModulo(e) {
+            e.preventDefault();
+            const body = {
+                id: document.getElementById('modId').value,
+                nombre: document.getElementById('modNombre').value,
+                ubicacion: document.getElementById('modUbicacion').value,
+                descripcion: document.getElementById('modDesc').value
+            };
+            const res = await fetch('/api/admin/dispositivos', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                mostrarToast(data.mensaje);
+                e.target.reset();
+                await cargarModulos();
+                await cargarBitacora();
+            } else {
+                mostrarToast(data.detail || 'Error al guardar módulo.');
+            }
+        }
+
+        async function guardarConfigESP(e) {
+            e.preventDefault();
+            const body = {
+                dispositivo_id: document.getElementById('cfgDevId').value,
+                intervalo_s: parseInt(document.getElementById('cfgIntervalo').value),
+                temp_max: parseFloat(document.getElementById('cfgTempMax').value),
+                hum_min: parseFloat(document.getElementById('cfgHumMin').value),
+                hum_max: parseFloat(document.getElementById('cfgHumMax').value),
+                pm25_max: parseFloat(document.getElementById('cfgPm25Max').value)
+            };
+            const res = await fetch('/api/admin/configuracion', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                mostrarToast(data.mensaje);
+                await cargarModulos();
+                await cargarBitacora();
+            } else {
+                mostrarToast(data.detail || 'Error al guardar configuración.');
+            }
+        }
+
+        function toggleFechasReporte() {
+            const r = document.getElementById('repRango').value;
+            document.getElementById('boxCustomReporte').classList.toggle('d-none', r !== 'custom');
+            actualizarConteoReporte();
+        }
+
+        function construirParamsReporte() {
+            const rango = document.getElementById('repRango').value;
+            const dev = document.getElementById('repDevId').value;
+            const params = new URLSearchParams({ rango });
+            if (dev) params.append('dispositivo_id', dev);
+            if (rango === 'custom') {
+                const ini = document.getElementById('repInicio').value;
+                const fin = document.getElementById('repFin').value;
+                if (ini && fin) { params.append('inicio', ini); params.append('fin', fin); }
+            }
+            return params.toString();
+        }
+
+        async function actualizarConteoReporte() {
+            const r = document.getElementById('repRango').value;
+            if (r === 'custom') {
+                const ini = document.getElementById('repInicio').value;
+                const fin = document.getElementById('repFin').value;
+                if (!ini || !fin) {
+                    document.getElementById('avisoConteo').innerHTML = '⚠️ Selecciona la fecha/hora de <b>Inicio</b> y <b>Fin</b>.';
+                    return;
+                }
+            }
+            const res = await fetch(`/api/admin/exportar-conteo?${construirParamsReporte()}`);
+            if (!res.ok) return;
+            const d = await res.json();
+            document.getElementById('avisoConteo').innerHTML = `📌 Se encontraron <b>${d.total}</b> mediciones para exportar (<i>${d.titulo}</i>).`;
+        }
+
+        function descargarReporte(tipo) {
+            const r = document.getElementById('repRango').value;
+            if (r === 'custom' && (!document.getElementById('repInicio').value || !document.getElementById('repFin').value)) {
+                mostrarToast('⚠️ Selecciona ambas fechas antes de descargar.');
+                return;
+            }
+            const endpoint = tipo === 'excel' ? '/api/admin/exportar-excel' : '/api/admin/exportar-pdf';
+            window.location.href = `${endpoint}?${construirParamsReporte()}`;
+            setTimeout(cargarBitacora, 1500);
+        }
+
+        // Inicialización y auto-refresco cada 30 segundos
+        (async () => {
+            await cargarPerfil();
+            await cargarModulos();
+            await cargarMedicionesAdmin();
+            await cargarBitacora();
+            await actualizarConteoReporte();
+        })();
+
+        setInterval(async () => {
+            await cargarModulos();
+            await cargarBitacora();
+            if (document.getElementById('filtroRangoTabla').value !== 'custom') {
+                await cargarMedicionesAdmin();
+            }
+        }, 30000);
+    </script>
+</body>
+
+</html>
